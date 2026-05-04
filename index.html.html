@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EduTrack — Student Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --border: rgba(255,255,255,0.07);
+    --accent: #6ee7f7;
+    --accent2: #a78bfa;
+    --accent3: #34d399;
+    --accent4: #fb923c;
+    --text: #e8eaf6;
+    --muted: #6b7a99;
+    --danger: #f87171;
+    --card-glow: 0 0 40px rgba(110,231,247,0.06);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    overflow-x: hidden;
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: 230px;
+    min-height: 100vh;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 28px 0;
+    position: fixed;
+    top: 0; left: 0; height: 100%;
+    z-index: 100;
+  }
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.4rem;
+    font-weight: 800;
+    padding: 0 24px 28px;
+    border-bottom: 1px solid var(--border);
+    letter-spacing: -0.5px;
+  }
+  .logo span { color: var(--accent); }
+  .nav { margin-top: 18px; flex: 1; }
+  .nav-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 11px 24px;
+    font-size: 0.88rem;
+    color: var(--muted);
+    cursor: pointer;
+    border-left: 3px solid transparent;
+    transition: all 0.2s;
+    font-weight: 500;
+  }
+  .nav-item:hover { color: var(--text); background: rgba(255,255,255,0.03); }
+  .nav-item.active {
+    color: var(--accent);
+    border-left-color: var(--accent);
+    background: rgba(110,231,247,0.06);
+  }
+  .nav-item .icon { font-size: 1.05rem; width: 20px; text-align: center; }
+  .user-card {
+    margin: 0 14px;
+    padding: 14px;
+    background: var(--surface2);
+    border-radius: 12px;
+    display: flex; align-items: center; gap: 10px;
+    border: 1px solid var(--border);
+  }
+  .avatar {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700; font-size: 0.85rem; color: #0a0e1a;
+  }
+  .user-info .name { font-size: 0.82rem; font-weight: 600; }
+  .user-info .roll { font-size: 0.72rem; color: var(--muted); }
+
+  /* MAIN */
+  .main {
+    margin-left: 230px;
+    flex: 1;
+    padding: 32px 36px;
+    min-height: 100vh;
+  }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 32px;
+  }
+  .page-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.6rem; font-weight: 800;
+  }
+  .page-title span { color: var(--accent); }
+  .semester-badge {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 6px 16px;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+
+  /* PAGES */
+  .page { display: none; animation: fadeIn 0.3s ease; }
+  .page.active { display: block; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+  /* CARDS */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px; margin-bottom: 28px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    position: relative; overflow: hidden;
+    box-shadow: var(--card-glow);
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .stat-card:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,0,0,0.3); }
+  .stat-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  }
+  .stat-card.blue::before { background: var(--accent); }
+  .stat-card.purple::before { background: var(--accent2); }
+  .stat-card.green::before { background: var(--accent3); }
+  .stat-card.orange::before { background: var(--accent4); }
+  .stat-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px; }
+  .stat-value { font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 800; line-height: 1; }
+  .stat-sub { font-size: 0.72rem; color: var(--muted); margin-top: 4px; }
+  .stat-card.blue .stat-value { color: var(--accent); }
+  .stat-card.purple .stat-value { color: var(--accent2); }
+  .stat-card.green .stat-value { color: var(--accent3); }
+  .stat-card.orange .stat-value { color: var(--accent4); }
+
+  /* TWO COL */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+  .three-col { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
+
+  /* PANEL */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 22px;
+    margin-bottom: 20px;
+  }
+  .panel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 18px;
+  }
+  .panel-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.95rem; font-weight: 700;
+  }
+  .panel-badge {
+    font-size: 0.7rem; color: var(--muted);
+    background: var(--surface2);
+    border-radius: 10px; padding: 3px 10px;
+    border: 1px solid var(--border);
+  }
+
+  /* MARKS TABLE */
+  .marks-table { width: 100%; border-collapse: collapse; }
+  .marks-table th {
+    text-align: left; font-size: 0.7rem; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.8px;
+    padding: 0 0 12px; font-weight: 500;
+    border-bottom: 1px solid var(--border);
+  }
+  .marks-table td {
+    padding: 11px 0;
+    font-size: 0.83rem;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+  }
+  .marks-table tr:last-child td { border-bottom: none; }
+  .grade-pill {
+    display: inline-block;
+    padding: 2px 10px; border-radius: 20px;
+    font-size: 0.72rem; font-weight: 700;
+    font-family: 'Syne', sans-serif;
+  }
+  .grade-A { background: rgba(52,211,153,0.15); color: var(--accent3); }
+  .grade-B { background: rgba(110,231,247,0.12); color: var(--accent); }
+  .grade-C { background: rgba(167,139,250,0.12); color: var(--accent2); }
+  .grade-D { background: rgba(251,146,60,0.12); color: var(--accent4); }
+  .grade-F { background: rgba(248,113,113,0.12); color: var(--danger); }
+
+  /* PROGRESS BAR */
+  .progress-bar {
+    height: 6px; background: var(--surface2);
+    border-radius: 10px; overflow: hidden; margin-top: 4px;
+  }
+  .progress-fill {
+    height: 100%; border-radius: 10px;
+    transition: width 1s ease;
+  }
+
+  /* ATTENDANCE */
+  .att-subject { margin-bottom: 16px; }
+  .att-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .att-name { font-size: 0.83rem; font-weight: 500; }
+  .att-pct { font-size: 0.78rem; font-weight: 700; font-family: 'Syne', sans-serif; }
+
+  /* CALENDAR */
+  .calendar-grid {
+    display: grid; grid-template-columns: repeat(7,1fr);
+    gap: 4px; text-align: center;
+  }
+  .cal-header { font-size: 0.68rem; color: var(--muted); padding: 4px 0; text-transform: uppercase; }
+  .cal-day {
+    aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+    font-size: 0.78rem; border-radius: 8px; cursor: pointer;
+    transition: all 0.15s; position: relative;
+  }
+  .cal-day:hover { background: var(--surface2); }
+  .cal-day.today { background: var(--accent); color: #0a0e1a; font-weight: 700; }
+  .cal-day.marked { background: rgba(167,139,250,0.15); color: var(--accent2); border: 1px solid rgba(167,139,250,0.3); }
+  .cal-day.exam { background: rgba(248,113,113,0.12); color: var(--danger); border: 1px solid rgba(248,113,113,0.25); }
+  .cal-day.empty { cursor: default; }
+  .cal-day.other-month { color: var(--muted); opacity: 0.4; }
+  .cal-nav { display: flex; align-items: center; gap: 12px; }
+  .cal-nav button {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); border-radius: 8px; width: 28px; height: 28px;
+    cursor: pointer; font-size: 0.9rem; display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s;
+  }
+  .cal-nav button:hover { background: var(--border); }
+  .cal-month-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.95rem; }
+
+  /* EVENT LEGEND */
+  .legend { display: flex; gap: 16px; margin-top: 14px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 0.72rem; color: var(--muted); }
+  .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+  /* ASSIGNMENTS */
+  .assignment-item {
+    display: flex; align-items: center; gap: 14px;
+    padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  .assignment-item:last-child { border-bottom: none; }
+  .assign-check {
+    width: 20px; height: 20px; border-radius: 6px;
+    border: 2px solid var(--border); cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; transition: all 0.2s; font-size: 0.7rem;
+  }
+  .assign-check.done { background: var(--accent3); border-color: var(--accent3); }
+  .assign-check.pending { border-color: var(--accent4); }
+  .assign-check.overdue { border-color: var(--danger); }
+  .assign-info { flex: 1; }
+  .assign-title { font-size: 0.83rem; font-weight: 500; }
+  .assign-title.done-text { text-decoration: line-through; color: var(--muted); }
+  .assign-subject { font-size: 0.7rem; color: var(--muted); margin-top: 2px; }
+  .assign-due { font-size: 0.72rem; color: var(--muted); white-space: nowrap; }
+  .assign-due.overdue { color: var(--danger); }
+  .status-badge {
+    font-size: 0.65rem; font-weight: 700;
+    padding: 3px 9px; border-radius: 20px;
+    font-family: 'Syne', sans-serif; letter-spacing: 0.3px;
+  }
+  .badge-done { background: rgba(52,211,153,0.12); color: var(--accent3); }
+  .badge-pending { background: rgba(251,146,60,0.12); color: var(--accent4); }
+  .badge-overdue { background: rgba(248,113,113,0.12); color: var(--danger); }
+
+  /* CGPA RING */
+  .cgpa-ring-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .ring-svg { transform: rotate(-90deg); }
+  .ring-label { text-align: center; }
+  .ring-value { font-family: 'Syne', sans-serif; font-size: 2.2rem; font-weight: 800; color: var(--accent); }
+  .ring-sub { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+
+  /* RECENT ACTIVITY */
+  .activity-item {
+    display: flex; gap: 12px; padding: 10px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    align-items: flex-start;
+  }
+  .activity-item:last-child { border-bottom: none; }
+  .act-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    flex-shrink: 0; margin-top: 5px;
+  }
+  .act-text { font-size: 0.8rem; line-height: 1.4; }
+  .act-time { font-size: 0.68rem; color: var(--muted); margin-top: 2px; }
+
+  /* ADD EVENT MODAL */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7); z-index: 1000;
+    align-items: center; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 28px;
+    width: 360px;
+    animation: fadeIn 0.2s ease;
+  }
+  .modal h3 { font-family: 'Syne', sans-serif; font-size: 1.1rem; margin-bottom: 18px; }
+  .form-group { margin-bottom: 14px; }
+  .form-group label { font-size: 0.75rem; color: var(--muted); display: block; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .form-group input, .form-group select {
+    width: 100%; background: var(--surface2);
+    border: 1px solid var(--border); color: var(--text);
+    border-radius: 10px; padding: 9px 12px;
+    font-family: 'DM Sans', sans-serif; font-size: 0.85rem;
+    outline: none; transition: border-color 0.2s;
+  }
+  .form-group input:focus, .form-group select:focus { border-color: var(--accent); }
+  .modal-btns { display: flex; gap: 10px; margin-top: 18px; }
+  .btn {
+    flex: 1; padding: 10px; border-radius: 10px;
+    font-family: 'DM Sans', sans-serif; font-size: 0.85rem;
+    font-weight: 600; cursor: pointer; border: none; transition: all 0.2s;
+  }
+  .btn-primary { background: var(--accent); color: #0a0e1a; }
+  .btn-primary:hover { opacity: 0.88; }
+  .btn-cancel { background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+  .btn-cancel:hover { color: var(--text); }
+
+  /* EVENTS LIST */
+  .event-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.04);
+    font-size: 0.8rem;
+  }
+  .event-item:last-child { border-bottom: none; }
+  .event-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .event-name { flex: 1; }
+  .event-date { font-size: 0.7rem; color: var(--muted); }
+  .event-del { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 0.85rem; padding: 2px 5px; border-radius: 4px; }
+  .event-del:hover { color: var(--danger); }
+
+  /* ADD BTN */
+  .add-btn {
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(110,231,247,0.08); border: 1px solid rgba(110,231,247,0.2);
+    color: var(--accent); border-radius: 10px;
+    padding: 6px 14px; font-size: 0.78rem; font-weight: 600;
+    cursor: pointer; transition: all 0.2s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .add-btn:hover { background: rgba(110,231,247,0.14); }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--surface2); border-radius: 10px; }
+
+  /* RESPONSIVE hint */
+  @media (max-width: 1100px) {
+    .stats-grid { grid-template-columns: repeat(2,1fr); }
+    .two-col, .three-col { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="logo">Edu<span>Track</span></div>
+  <nav class="nav">
+    <div class="nav-item active" onclick="showPage('overview',this)">
+      <span class="icon">⊞</span> Overview
+    </div>
+    <div class="nav-item" onclick="showPage('marks',this)">
+      <span class="icon">📊</span> Marks & Grades
+    </div>
+    <div class="nav-item" onclick="showPage('attendance',this)">
+      <span class="icon">📅</span> Attendance
+    </div>
+    <div class="nav-item" onclick="showPage('assignments',this)">
+      <span class="icon">📝</span> Assignments
+    </div>
+    <div class="nav-item" onclick="showPage('calendar',this)">
+      <span class="icon">🗓</span> Calendar
+    </div>
+  </nav>
+  <div class="user-card">
+    <div class="avatar">RS</div>
+    <div class="user-info">
+      <div class="name">Rahul Sharma</div>
+      <div class="roll">2023CS042</div>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="topbar">
+    <div class="page-title" id="pageTitle">Good Morning, <span>Rahul</span> 👋</div>
+    <div class="semester-badge">Semester 4 · B.Tech CSE</div>
+  </div>
+
+  <!-- OVERVIEW PAGE -->
+  <div class="page active" id="page-overview">
+    <div class="stats-grid">
+      <div class="stat-card blue">
+        <div class="stat-label">Current CGPA</div>
+        <div class="stat-value">8.4</div>
+        <div class="stat-sub">↑ 0.2 from last sem</div>
+      </div>
+      <div class="stat-card green">
+        <div class="stat-label">Avg Attendance</div>
+        <div class="stat-value">82%</div>
+        <div class="stat-sub">Min required: 75%</div>
+      </div>
+      <div class="stat-card purple">
+        <div class="stat-label">Assignments Done</div>
+        <div class="stat-value">7/10</div>
+        <div class="stat-sub">3 pending</div>
+      </div>
+      <div class="stat-card orange">
+        <div class="stat-label">Next Exam</div>
+        <div class="stat-value">Apr 3</div>
+        <div class="stat-sub">Data Structures</div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <!-- Subject Performance -->
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Subject Performance</span>
+          <span class="panel-badge">Sem 4</span>
+        </div>
+        <table class="marks-table">
+          <thead>
+            <tr>
+              <th>Subject</th>
+              <th>Mid</th>
+              <th>Final</th>
+              <th>Grade</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Data Structures</td><td>38/50</td><td>—</td><td><span class="grade-pill grade-B">B+</span></td></tr>
+            <tr><td>DBMS</td><td>44/50</td><td>—</td><td><span class="grade-pill grade-A">A</span></td></tr>
+            <tr><td>OS Concepts</td><td>32/50</td><td>—</td><td><span class="grade-pill grade-C">B</span></td></tr>
+            <tr><td>CN Fundamentals</td><td>40/50</td><td>—</td><td><span class="grade-pill grade-B">B+</span></td></tr>
+            <tr><td>Maths III</td><td>46/50</td><td>—</td><td><span class="grade-pill grade-A">A+</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Attendance Quick -->
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Attendance Overview</span>
+          <span class="panel-badge">This Month</span>
+        </div>
+        <div id="quickAttendance"></div>
+      </div>
+    </div>
+
+    <!-- Recent Activity -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Recent Activity</span>
+      </div>
+      <div class="activity-item">
+        <div class="act-dot" style="background:var(--accent3)"></div>
+        <div>
+          <div class="act-text">Assignment submitted: DBMS ER Diagram</div>
+          <div class="act-time">Today, 10:32 AM</div>
+        </div>
+      </div>
+      <div class="activity-item">
+        <div class="act-dot" style="background:var(--accent)"></div>
+        <div>
+          <div class="act-text">Mid-term result published: Maths III — 46/50</div>
+          <div class="act-time">Yesterday, 4:15 PM</div>
+        </div>
+      </div>
+      <div class="activity-item">
+        <div class="act-dot" style="background:var(--accent4)"></div>
+        <div>
+          <div class="act-text">Attendance warning: OS Concepts below 75%</div>
+          <div class="act-time">2 days ago</div>
+        </div>
+      </div>
+      <div class="activity-item">
+        <div class="act-dot" style="background:var(--accent2)"></div>
+        <div>
+          <div class="act-text">New assignment added: CN Lab Report due Apr 5</div>
+          <div class="act-time">3 days ago</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MARKS PAGE -->
+  <div class="page" id="page-marks">
+    <div class="stats-grid">
+      <div class="stat-card blue"><div class="stat-label">CGPA</div><div class="stat-value">8.4</div><div class="stat-sub">Out of 10</div></div>
+      <div class="stat-card green"><div class="stat-label">Highest Score</div><div class="stat-value">46/50</div><div class="stat-sub">Maths III</div></div>
+      <div class="stat-card purple"><div class="stat-label">Subjects</div><div class="stat-value">5</div><div class="stat-sub">This semester</div></div>
+      <div class="stat-card orange"><div class="stat-label">Class Rank</div><div class="stat-value">#12</div><div class="stat-sub">of 60 students</div></div>
+    </div>
+
+    <div class="two-col">
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Detailed Marks</span>
+          <span class="panel-badge">Mid-Term Results</span>
+        </div>
+        <table class="marks-table">
+          <thead><tr><th>Subject</th><th>Internal</th><th>Mid-Term</th><th>Assignment</th><th>Total</th><th>Grade</th></tr></thead>
+          <tbody>
+            <tr><td>Data Structures</td><td>18/20</td><td>38/50</td><td>9/10</td><td>65/80</td><td><span class="grade-pill grade-B">B+</span></td></tr>
+            <tr><td>DBMS</td><td>19/20</td><td>44/50</td><td>10/10</td><td>73/80</td><td><span class="grade-pill grade-A">A</span></td></tr>
+            <tr><td>OS Concepts</td><td>15/20</td><td>32/50</td><td>7/10</td><td>54/80</td><td><span class="grade-pill grade-C">B</span></td></tr>
+            <tr><td>CN Fundamentals</td><td>17/20</td><td>40/50</td><td>8/10</td><td>65/80</td><td><span class="grade-pill grade-B">B+</span></td></tr>
+            <tr><td>Maths III</td><td>20/20</td><td>46/50</td><td>10/10</td><td>76/80</td><td><span class="grade-pill grade-A">A+</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="panel" style="display:flex;flex-direction:column;align-items:center;justify-content:center;">
+        <div class="cgpa-ring-wrap">
+          <svg class="ring-svg" width="140" height="140" viewBox="0 0 140 140">
+            <circle cx="70" cy="70" r="58" fill="none" stroke="var(--surface2)" stroke-width="12"/>
+            <circle cx="70" cy="70" r="58" fill="none" stroke="var(--accent)" stroke-width="12"
+              stroke-dasharray="364.4" stroke-dashoffset="72.9" stroke-linecap="round"/>
+          </svg>
+          <div class="ring-label">
+            <div class="ring-value">8.4</div>
+            <div class="ring-sub">Current CGPA</div>
+          </div>
+        </div>
+        <div style="margin-top:18px;width:100%;">
+          <div class="att-subject">
+            <div class="att-top"><span class="att-name">Theory Average</span><span class="att-pct" style="color:var(--accent3)">78%</span></div>
+            <div class="progress-bar"><div class="progress-fill" style="width:78%;background:var(--accent3)"></div></div>
+          </div>
+          <div class="att-subject">
+            <div class="att-top"><span class="att-name">Lab Average</span><span class="att-pct" style="color:var(--accent)">88%</span></div>
+            <div class="progress-bar"><div class="progress-fill" style="width:88%;background:var(--accent)"></div></div>
+          </div>
+          <div class="att-subject">
+            <div class="att-top"><span class="att-name">Assignment Score</span><span class="att-pct" style="color:var(--accent2)">88%</span></div>
+            <div class="progress-bar"><div class="progress-fill" style="width:88%;background:var(--accent2)"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ATTENDANCE PAGE -->
+  <div class="page" id="page-attendance">
+    <div class="stats-grid">
+      <div class="stat-card green"><div class="stat-label">Overall</div><div class="stat-value">82%</div><div class="stat-sub">Safe zone</div></div>
+      <div class="stat-card blue"><div class="stat-label">Classes Attended</div><div class="stat-value">164</div><div class="stat-sub">of 200 total</div></div>
+      <div class="stat-card orange"><div class="stat-label">Subjects at Risk</div><div class="stat-value">1</div><div class="stat-sub">OS Concepts</div></div>
+      <div class="stat-card purple"><div class="stat-label">Leaves Used</div><div class="stat-value">12</div><div class="stat-sub">Max allowed: 15</div></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Subject-wise Attendance</span>
+        <span class="panel-badge">Semester 4</span>
+      </div>
+      <div id="fullAttendance"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header"><span class="panel-title">Monthly Breakdown</span></div>
+      <table class="marks-table">
+        <thead><tr><th>Month</th><th>Present</th><th>Absent</th><th>Total</th><th>%</th></tr></thead>
+        <tbody>
+          <tr><td>January</td><td>42</td><td>6</td><td>48</td><td><span style="color:var(--accent3)">87.5%</span></td></tr>
+          <tr><td>February</td><td>38</td><td>6</td><td>44</td><td><span style="color:var(--accent3)">86.4%</span></td></tr>
+          <tr><td>March</td><td>28</td><td>8</td><td>36</td><td><span style="color:var(--accent4)">77.8%</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ASSIGNMENTS PAGE -->
+  <div class="page" id="page-assignments">
+    <div class="stats-grid">
+      <div class="stat-card green"><div class="stat-label">Submitted</div><div class="stat-value">7</div><div class="stat-sub">On time</div></div>
+      <div class="stat-card orange"><div class="stat-label">Pending</div><div class="stat-value">3</div><div class="stat-sub">Upcoming</div></div>
+      <div class="stat-card purple"><div class="stat-label">Overdue</div><div class="stat-value">1</div><div class="stat-sub">Late submission</div></div>
+      <div class="stat-card blue"><div class="stat-label">Total</div><div class="stat-value">11</div><div class="stat-sub">This semester</div></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">All Assignments</span>
+        <button class="add-btn" onclick="addAssignmentModal()">+ Add New</button>
+      </div>
+      <div id="assignmentList"></div>
+    </div>
+  </div>
+
+  <!-- CALENDAR PAGE -->
+  <div class="page" id="page-calendar">
+    <div class="three-col">
+      <div class="panel">
+        <div class="panel-header">
+          <span class="cal-month-title" id="calMonthTitle"></span>
+          <div class="cal-nav">
+            <button onclick="changeMonth(-1)">‹</button>
+            <button onclick="changeMonth(1)">›</button>
+          </div>
+        </div>
+        <div class="calendar-grid" id="calendarGrid"></div>
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background:var(--accent)"></div>Today</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--accent2)"></div>Event</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--danger)"></div>Exam</div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Upcoming Events</span>
+          <button class="add-btn" onclick="openAddEvent()">+ Add</button>
+        </div>
+        <div id="eventsList"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ADD EVENT MODAL -->
+<div class="modal-overlay" id="addEventModal">
+  <div class="modal">
+    <h3>Add New Event</h3>
+    <div class="form-group">
+      <label>Event Name</label>
+      <input type="text" id="eventName" placeholder="e.g., DBMS Final Exam"/>
+    </div>
+    <div class="form-group">
+      <label>Date</label>
+      <input type="date" id="eventDate"/>
+    </div>
+    <div class="form-group">
+      <label>Type</label>
+      <select id="eventType">
+        <option value="event">Event / Reminder</option>
+        <option value="exam">Exam</option>
+        <option value="assignment">Assignment Due</option>
+      </select>
+    </div>
+    <div class="modal-btns">
+      <button class="btn btn-cancel" onclick="closeAddEvent()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveEvent()">Save Event</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────
+const attendanceData = [
+  { subject: 'Data Structures', pct: 85, color: 'var(--accent)' },
+  { subject: 'DBMS', pct: 92, color: 'var(--accent3)' },
+  { subject: 'OS Concepts', pct: 71, color: 'var(--danger)' },
+  { subject: 'CN Fundamentals', pct: 80, color: 'var(--accent2)' },
+  { subject: 'Maths III', pct: 88, color: 'var(--accent4)' },
+];
+
+let assignments = [
+  { id:1, title:'Binary Search Tree Implementation', subject:'Data Structures', due:'2026-03-28', status:'pending' },
+  { id:2, title:'ER Diagram — Library System', subject:'DBMS', due:'2026-03-20', status:'done' },
+  { id:3, title:'Process Scheduling Report', subject:'OS Concepts', due:'2026-03-15', status:'overdue' },
+  { id:4, title:'TCP/IP Protocol Analysis', subject:'CN Fundamentals', due:'2026-04-05', status:'pending' },
+  { id:5, title:'Integration Techniques Sheet', subject:'Maths III', due:'2026-03-18', status:'done' },
+  { id:6, title:'DBMS Normalization Worksheet', subject:'DBMS', due:'2026-03-22', status:'done' },
+  { id:7, title:'Graph Algorithms Lab', subject:'Data Structures', due:'2026-04-02', status:'pending' },
+  { id:8, title:'CN Lab Report', subject:'CN Fundamentals', due:'2026-04-05', status:'pending' },
+  { id:9, title:'OS System Calls Code', subject:'OS Concepts', due:'2026-03-12', status:'done' },
+  { id:10, title:'Maths III Unit Test Prep', subject:'Maths III', due:'2026-03-10', status:'done' },
+  { id:11, title:'SQL Queries Practice Set', subject:'DBMS', due:'2026-03-25', status:'done' },
+];
+
+let events = [
+  { id:1, name:'Data Structures Exam', date:'2026-04-03', type:'exam' },
+  { id:2, name:'DBMS Project Submission', date:'2026-04-08', type:'assignment' },
+  { id:3, name:'Tech Fest Registration', date:'2026-03-30', type:'event' },
+  { id:4, name:'OS Concepts Exam', date:'2026-04-12', type:'exam' },
+];
+
+// ─── NAVIGATION ─────────────────────────────────────────
+function showPage(id, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  el.classList.add('active');
+  const titles = {
+    overview: 'Good Morning, <span>Rahul</span> 👋',
+    marks: 'Marks & <span>Grades</span>',
+    attendance: 'Attendance <span>Tracker</span>',
+    assignments: 'Assignments & <span>Submissions</span>',
+    calendar: 'Academic <span>Calendar</span>'
+  };
+  document.getElementById('pageTitle').innerHTML = titles[id];
+  if (id === 'calendar') renderCalendar();
+}
+
+// ─── ATTENDANCE RENDER ───────────────────────────────────
+function renderAttendance(containerId, data) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  el.innerHTML = data.map(d => {
+    const warn = d.pct < 75 ? `<span style="font-size:0.65rem;color:var(--danger);margin-left:6px">⚠ Low</span>` : '';
+    return `<div class="att-subject">
+      <div class="att-top">
+        <span class="att-name">${d.subject}${warn}</span>
+        <span class="att-pct" style="color:${d.color}">${d.pct}%</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" style="width:${d.pct}%;background:${d.color}"></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ─── ASSIGNMENTS ─────────────────────────────────────────
+function renderAssignments() {
+  const el = document.getElementById('assignmentList');
+  if (!el) return;
+  const sorted = [...assignments].sort((a,b) => {
+    const order = {overdue:0, pending:1, done:2};
+    return order[a.status] - order[b.status];
+  });
+  el.innerHTML = sorted.map(a => {
+    const icon = a.status === 'done' ? '✓' : a.status === 'overdue' ? '!' : '';
+    const badgeClass = `badge-${a.status}`;
+    const titleClass = a.status === 'done' ? 'done-text' : '';
+    const dueClass = a.status === 'overdue' ? 'overdue' : '';
+    const checkClass = a.status;
+    const dueStr = new Date(a.due).toLocaleDateString('en-IN', {day:'numeric', month:'short'});
+    return `<div class="assignment-item" id="assign-${a.id}">
+      <div class="assign-check ${checkClass}" onclick="toggleAssignment(${a.id})">${icon}</div>
+      <div class="assign-info">
+        <div class="assign-title ${titleClass}">${a.title}</div>
+        <div class="assign-subject">${a.subject}</div>
+      </div>
+      <div class="assign-due ${dueClass}">Due ${dueStr}</div>
+      <span class="status-badge ${badgeClass}">${a.status.toUpperCase()}</span>
+    </div>`;
+  }).join('');
+}
+
+function toggleAssignment(id) {
+  const a = assignments.find(x => x.id === id);
+  if (!a) return;
+  if (a.status === 'done') {
+    a.status = 'pending';
+  } else {
+    a.status = 'done';
+  }
+  renderAssignments();
+}
+
+function addAssignmentModal() {
+  const title = prompt('Assignment Title:');
+  if (!title) return;
+  const subject = prompt('Subject:');
+  if (!subject) return;
+  const due = prompt('Due Date (YYYY-MM-DD):');
+  if (!due) return;
+  assignments.push({ id: Date.now(), title, subject, due, status:'pending' });
+  renderAssignments();
+}
+
+// ─── CALENDAR ────────────────────────────────────────────
+let calDate = new Date(2026, 2, 1); // March 2026
+
+function renderCalendar() {
+  const today = new Date();
+  const year = calDate.getFullYear();
+  const month = calDate.getMonth();
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('calMonthTitle').textContent = `${months[month]} ${year}`;
+
+  const examDates = events.filter(e => e.type === 'exam').map(e => e.date);
+  const eventDates = events.filter(e => e.type !== 'exam').map(e => e.date);
+
+  let html = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
+    .map(d => `<div class="cal-header">${d}</div>`).join('');
+
+  for (let i = 0; i < firstDay; i++) html += `<div class="cal-day empty"></div>`;
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const isToday = today.getDate() === d && today.getMonth() === month && today.getFullYear() === year;
+    const isExam = examDates.includes(dateStr);
+    const isEvent = eventDates.includes(dateStr);
+    let cls = 'cal-day';
+    if (isToday) cls += ' today';
+    else if (isExam) cls += ' exam';
+    else if (isEvent) cls += ' marked';
+    html += `<div class="${cls}" onclick="calDayClick('${dateStr}',${d})">${d}</div>`;
+  }
+  document.getElementById('calendarGrid').innerHTML = html;
+  renderEvents();
+}
+
+function changeMonth(dir) {
+  calDate.setMonth(calDate.getMonth() + dir);
+  renderCalendar();
+}
+
+function calDayClick(dateStr, day) {
+  openAddEventOnDate(dateStr);
+}
+
+function renderEvents() {
+  const el = document.getElementById('eventsList');
+  if (!el) return;
+  const sorted = [...events].sort((a,b) => new Date(a.date) - new Date(b.date));
+  const colorMap = { exam: 'var(--danger)', event: 'var(--accent2)', assignment: 'var(--accent4)' };
+  el.innerHTML = sorted.map(e => {
+    const d = new Date(e.date).toLocaleDateString('en-IN', {day:'numeric', month:'short', year:'numeric'});
+    return `<div class="event-item">
+      <div class="event-dot" style="background:${colorMap[e.type]}"></div>
+      <div class="event-name">
+        <div style="font-size:0.82rem;font-weight:500">${e.name}</div>
+        <div style="font-size:0.68rem;color:var(--muted)">${e.type.charAt(0).toUpperCase()+e.type.slice(1)}</div>
+      </div>
+      <div class="event-date">${d}</div>
+      <button class="event-del" onclick="deleteEvent(${e.id})">✕</button>
+    </div>`;
+  }).join('') || `<div style="color:var(--muted);font-size:0.82rem;padding:10px 0">No events yet.</div>`;
+}
+
+function deleteEvent(id) {
+  events = events.filter(e => e.id !== id);
+  renderCalendar();
+}
+
+let pendingDate = '';
+function openAddEvent() { openAddEventOnDate(''); }
+function openAddEventOnDate(date) {
+  pendingDate = date;
+  document.getElementById('eventDate').value = date;
+  document.getElementById('eventName').value = '';
+  document.getElementById('addEventModal').classList.add('open');
+}
+function closeAddEvent() {
+  document.getElementById('addEventModal').classList.remove('open');
+}
+function saveEvent() {
+  const name = document.getElementById('eventName').value.trim();
+  const date = document.getElementById('eventDate').value;
+  const type = document.getElementById('eventType').value;
+  if (!name || !date) { alert('Please fill in all fields.'); return; }
+  events.push({ id: Date.now(), name, date, type });
+  closeAddEvent();
+  renderCalendar();
+}
+
+// ─── INIT ────────────────────────────────────────────────
+renderAttendance('quickAttendance', attendanceData);
+renderAttendance('fullAttendance', attendanceData);
+renderAssignments();
+</script>
+</body>
+</html>
